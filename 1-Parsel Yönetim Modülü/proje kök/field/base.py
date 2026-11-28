@@ -18,7 +18,7 @@ class FieldBase(ABC):
         crop_name: Optional[str] = None,
         status: str = "empty",
     ) -> None:
-        # Doğrulamaları yap ve öznitelikleri atamalı
+        # Doğrulamaları yap ve öznitelikleri ata
         pass
 
     @property
