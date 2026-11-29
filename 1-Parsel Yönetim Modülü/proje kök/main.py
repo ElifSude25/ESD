@@ -1,1 +1,0 @@
-# Ekip ortak entegrasyon senaryosu
