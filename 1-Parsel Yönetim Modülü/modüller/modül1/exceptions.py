@@ -15,7 +15,7 @@ class InvalidStatusTransitionError(FieldError):
     def __init__(self, current, target):
         self.current=current
         self.target=target
-        super().__init__(f"{current}->{target} geçişi yapılamaz")
+        super().__init__(f"{current}-> {target} geçişi yapılamaz")
 
 # Parsel bulunamadı; field_id saklanır; mesaj: "Parsel bulunamadı: <id>"
 class FieldNotFoundError(FieldError):
