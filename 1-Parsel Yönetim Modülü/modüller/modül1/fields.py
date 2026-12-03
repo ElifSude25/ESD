@@ -1,30 +1,42 @@
 from .base import FieldBase
 from .exceptions import InvalidFieldDataError
 
-
 # Tahıl parseli: tahıl türü ve tohum ihtiyacı ile ayrışır
 class GrainField(FieldBase):
-    TYPE_KEY = "grain"
-    EXTRA_FIELDS = ("grain_type",)
-    YIELD_PER_DECARE_KG = 300
-    WATER_PER_DECARE_LITERS = 5000
-    GROWTH_DAYS = 180
-    SEED_PER_DECARE_KG = 20
-    WINTER_GRAINS = ("buğday", "arpa", "çavdar")
+    TYPE_KEY="grain"
+    EXTRA_FIELDS=("grain_type",)
+    YIELD_PER_DECARE_KG=300
+    WATER_PER_DECARE_LITERS=5000
+    GROWTH_DAYS=180
+    SEED_PER_DECARE_KG=20
+    WINTER_GRAINS=("buğday", "arpa", "çavdar")
 
     # Önce grain_type'ı setter ile doğrular, sonra super().__init__(..., **kwargs) çağırır (hatalı üretimde sayaç artmasın)
-    def __init__(self, field_id, name, area_decare, soil_type, grain_type, **kwargs): pass
+    def __init__(self, field_id, name, area_decare, soil_type, grain_type, **kwargs):
+        self.grain_type = grain_type
+        super().__init__(field_id, name, area_decare, soil_type, **kwargs)
 
     # Tahıl türünü döndürür
     @property
-    def grain_type(self): pass
+    def grain_type(self):
+        return self._grain_type
 
     # Metin olmalı ve boş olmamalı; kırpılıp küçük harfe çevrilir; değilse InvalidFieldDataError
     @grain_type.setter
-    def grain_type(self, yeni): pass
+    def grain_type(self, yeni):
+        if type(yeni) is not str:
+            raise InvalidFieldDataError("grain_type", "Tahıl türü metin olmalı.")
+        temiz = yeni.strip().lower()
+        if not temiz:
+            raise InvalidFieldDataError("grain_type", "Tahıl türü boş olamaz.")
+        self._grain_type = temiz
 
     # alan * dönüm verimi * toprak verimlilik çarpanı; boşsa 0.0; 2 ondalık
-    def estimated_yield_kg(self): pass
+    def estimated_yield_kg(self):
+        if self.is_empty():
+            return 0.0
+        çarpan = self.soil_type.fertility_factor()
+        return round(self.area_decare * self.YIELD_PER_DECARE_KG * çarpan, 2)
 
     # alan * dönüm başı su * toprak su çarpanı; boşsa 0.0; 2 ondalık
     def weekly_water_need_liters(self): pass
