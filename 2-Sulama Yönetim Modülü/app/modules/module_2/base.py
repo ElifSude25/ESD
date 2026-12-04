@@ -16,10 +16,12 @@ class IrrigationPlanBase(ABC):
     @water_liters.setter
     def water_liters(self,yeni):
         if not isinstance(yeni,int) or not yeni > 0 :
-            raise ValueError("") 
+            raise ValueError("Yeni deger pozitif tamsayi olmali.")
+        self._water_liters = yeni
     @property
     def status(self):
-        pass
+        return self._status
+    
     @status.setter
     def status(self):
         pass
@@ -46,7 +48,9 @@ class IrrigationPlanBase(ABC):
         pass
     @staticmethod
     def litreden_metrekupe(liters):
-        pass
+        if liters < 0 :
+            raise ValueError("Litre degeri negatif olamaz")
+        return liters / 1000
     
 
 
