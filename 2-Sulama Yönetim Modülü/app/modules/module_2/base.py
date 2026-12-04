@@ -48,7 +48,9 @@ class IrrigationPlanBase(ABC):
         pass
     @staticmethod
     def litreden_metrekupe(liters):
-        pass
+        if liters < 0 :
+            raise ValueError("Litre degeri negatif olamaz")
+        return liters / 1000
     
 
 
