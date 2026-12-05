@@ -26,3 +26,25 @@ class HarvestRepository:
             if kayit.field_id == field_id:
                 sonuc.append(kayit)
         return sonuc
+
+#harvest_id ile kaydı siler.
+    def delete(self, harvest_id):
+        for kayit in self.kayitlar:
+            if kayit.harvest_id == harvest_id:
+                self.kayitlar.remove(kayit)
+                return True
+        return False
+
+    def find_id(self, harvest_id):
+        for kayit in self.kayitlar:
+            if kayit.harvest_id == harvest_id:
+                return kayit
+            return None
+
+    def urun_liste(self, crop_name):
+        hedef = str(crop_name).strip().lower()
+        sonuc = []
+        for kayit in self.kayitlar:
+            if str(kayit.crop_name).strip().lower() == hedef:
+                sonuc.append(kayit)
+        return sonuc
