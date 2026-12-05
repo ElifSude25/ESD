@@ -2,7 +2,6 @@ from datetime import date, timedelta
 from modüller.modül1 import FieldRepository, FieldService, FieldReportService
 from modüller.modül1.demo import PARSEL_VERILERI
 
-
 # Entegrasyon adım 1 (field): parseller oluşturulur ve ürün ekilir; (repo, servis, rapor) döndürür
 def parsel_olustur_ve_ek(): pass
 

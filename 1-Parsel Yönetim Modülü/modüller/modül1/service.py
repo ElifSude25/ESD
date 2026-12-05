@@ -5,7 +5,6 @@ from .fields import GrainField, VegetableField, OrchardField
 from .exceptions import InvalidFieldDataError, InvalidStatusTransitionError
 from .exceptions import FieldOccupiedError, FieldEmptyError
 
-
 # Parsel iş kuralları servisi (repository'yi dışarıdan alır)
 class FieldService:
     SPROUT_DAYS = 7

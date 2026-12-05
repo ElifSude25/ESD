@@ -4,7 +4,6 @@ from enum import Enum
 from .exceptions import InvalidFieldDataError, InvalidStatusTransitionError
 from .exceptions import FieldOccupiedError, FieldEmptyError
 
-
 # Metinden üye üreten ortak Enum tabanı (FieldStatus ve SoilType kullanır)
 class TextEnum(Enum):
     # Metni kırpıp küçültür ve üyeye çevirir; üye gelirse aynen döner; tanınmazsa InvalidFieldDataError
