@@ -1,7 +1,9 @@
 from abc import ABC, abstractmethod
 #Hasat turlerinin ortak ozellikleri
 class HarvestBase(ABC):
-    gecerli_statu = ("recorded", "spoiled", "sold", "stored")
+    valid_statuses = ("recorded", "spoiled", "sold", "stored")
+    valid_qualities = ("low", "medium", "high")
+    allowed_transitions = {"recorded": {"stored", " spoiled"}, "stored": {"spoiled", "sold"}, "spoiled": set(), "sold": set()}
 
     def __init__(self, harvest_id, field_id, crop_name, amount_kg, quality, status="recorded"):
         self.harvest_id = harvest_id
@@ -9,6 +11,7 @@ class HarvestBase(ABC):
         self.crop_name = crop_name
         self.amount_kg = amount_kg
         self.quality = quality
+        self._sold_kg = 0
         self.status = status
 
 # Hasat miktarı
@@ -19,9 +22,7 @@ class HarvestBase(ABC):
 #Gecerli hasat miktari kontrolu    
     @amount_kg.setter
     def amount_kg(self, yeni):
-        if not isinstance(yeni, int) or yeni is None or yeni<=0:
-            raise ValueError("0'dan buyuk bir sayi olmali")
-        self._amount_kg = yeni
+        self._amount_kg = self.validate_positive(yeni, "amount_kg")
 
 #Hasat durumu
     @property
@@ -31,20 +32,83 @@ class HarvestBase(ABC):
 #Gecerli hasat durumu kontrolu    
     @status.setter
     def status(self, yeni):
-        if yeni not in self.gecerli_statu:
-            raise ValueError(f"Gecersiz durum: {yeni}")
+        if yeni not in self.valid_statuses:
+            raise ValueError(f"Gecersiz durum: {yeni}. Gecerli durumlar: {self.get_valid_statuses()}")
+        old_value =getattr(self, "_status", None)
+        if old_value is not None and yeni not in self.allowed_transitions[old_value]:
+            raise ValueError(f"Bu geçişe izin verilmez: {old_value},{yeni}")
         self._status = yeni
+
+#Urun kalitesi
+    @property
+    def quality(self):
+        return self._quality
+
+#Gecerli kalite kontrolü
+    @quality.setter
+    def quality(self, yeni):
+        if yeni not in self.valid_qualities:
+            raise ValueError(f"Gecersiz kalite: {yeni}")
+        self._quality = yeni
+
+#Depoda kalan miktar
+    @property
+    def remaining_kg(self):
+        return round(self._amount_kg - self._sold_kg, 6)
+
+#Satilan miktar
+    @property
+    def sold_kg(self):
+        return self._sold_kg
 
 #Hasat durum guncellemesi
     def update_status(self, yeni_status):
         self.status = yeni_status
 
+#Depodan urun çikarir
+    def withdraw(self, amount_kg):
+        self.validate_positive(amount_kg, "amount_kg")
+        if self.status != "stored":
+            raise ValueError("Sadece kayitli urunlerden cikis yapilabilir")
+        if amount_kg > self.remaining_kg:
+            raise InsufficientStockError(f"Depoda istenen kadar {amount_kg} urun yok. Kalan miktar: {self.remaining_kg}")
+        self.sold_kg = round(self._sold_kg + amount_kg, 6)
+        if self.remaining_kg == 0:
+            self.status = "sold"
+
+#Gecerli durum listesini dondurur
+    @classmethod
+    def get_valid_statuses(cls):
+        return list(cls.valid_statuses)
+
+#Sozlukten bu sinifin bir ornegini dondurur 
+    @classmethod
+    def from_dict(cls, data):
+        return cls(**data)
+
+#pzitif sayi kontrolu
+    @staticmethod
+    def validate_positive(value, name):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+            raise ValueError(f"{name} 0'dan buyuk olmali")
+        return value
+
 #Urun kalitesi degerlendirme
     @abstractmethod
-    def kalite_degerlendirme(self):
+    def evaluate_quality(self):
         pass
 
 #Urun turune gore net miktar
     @abstractmethod
-    def net_miktar(self):
+    def calculate_net_amount(self):
         pass
+
+#Bozulma riskini hesaplama
+    @abstractmethod
+    def spoilage_risk(self):
+        pass
+
+
+#Simdilik burada stok yetersizligi hatasi
+class InsufficientStockError(ValueError):
+    pass

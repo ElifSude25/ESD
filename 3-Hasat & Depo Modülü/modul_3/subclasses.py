@@ -6,12 +6,12 @@ class GrainHarvest(HarvestBase):
         self.nem_orani = nem_orani
 
 #Nem oraina gore kalite degerlendirmesi
-def kalite_degerlendirme(self):
-    if self.nem_orani < 14:
-        return "iyi"
-    elif self.nem_orani <18:
-        return "orta"
-    return "dusuk"
+    def kalite_degerlendirme(self):
+        if self.nem_orani < 14:
+            return "iyi"
+        elif self.nem_orani <18:
+            return "orta"
+        return "dusuk"
 
 #Nem oranina gore kullanilabilir net miktar
 def net_miktar(self):

@@ -39,7 +39,7 @@ class HarvestRepository:
         for kayit in self.kayitlar:
             if kayit.harvest_id == harvest_id:
                 return kayit
-            return None
+        return None
 
     def urun_liste(self, crop_name):
         hedef = str(crop_name).strip().lower()
