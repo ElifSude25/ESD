@@ -4,14 +4,16 @@ from app.modules.module_2.repository import IrrigationPlanRepository
 class DripIrrigation(IrrigationPlanBase):
     #Damla sulama yontemi icin alt sinif.
 
-    def __init__(self, plan_id, water_liters, schedule_date,number_of_drippers, status="planned"):
-        pass
+    def __init__(self, plan_id,field_id ,water_liters, schedule_date,number_of_drippers, status="planned"):
+        super().__init__(plan_id,field_id,water_liters,schedule_date,status)
+        self.number_of_drippers = number_of_drippers
+    
 
     def su_tuketimini_hesapla(self):
-        pass      
+        return self.water_liters + (15 * self.number_of_drippers)  
 
     def plan_tanimla(self):
-        pass
+        return f"{self.plan_id} | {self.field_id} | {self.water_liters} Litre | {self.schedule_date} | {self.status}"
 
 class SprinklerIrrigation(IrrigationPlanBase):
     #yagmurlama sulama yontemi icin alt sinif.
