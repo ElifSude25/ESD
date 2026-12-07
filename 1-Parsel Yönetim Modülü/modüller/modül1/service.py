@@ -30,7 +30,7 @@ class FieldService:
     def from_data(cls,repository,items):
         servis=cls(repository)
         eklenenler,hatalar=servis.add_many(items)
-        return servis,eklenenler,hatalar
+        return servis,hatalar
 
     # FieldBase olmayan nesneyi reddeder (InvalidFieldDataError); repository'ye ekler; parseli döndürür
     def add_field(self,field):
@@ -77,6 +77,9 @@ class FieldService:
     # Parselin durumunu verilen duruma çeker (setter kuralları geçerli); parseli döndürür
     def update_status(self,field_id,new_status):
         parsel=self._repository.get_by_id(field_id)
+        hedef=FieldStatus.from_text(new_status)
+        if hedef in (FieldStatus.PLANTED,FieldStatus.GROWING) and not parsel.crop_name:
+            raise InvalidFieldDataError("crop_name","Ürün adı olmadan ekili duruma geçilemez.")
         parsel.status=new_status
         return parsel
 
@@ -95,14 +98,15 @@ class FieldService:
     def update_statuses_by_date(self,today=None):
         guncellenenler=[]
         for parsel in self._repository.get_all():
-            if not parsel.is_irrigable():
+            if parsel.is_empty():
                 continue
             gecen_gun=parsel.days_since_planting(today)
+            eski_durum=parsel.status
             if parsel.status==FieldStatus.PLANTED and gecen_gun>=self.SPROUT_DAYS:
                 parsel.start_growing()
-                guncellenenler.append(parsel.field_id)
-            elif parsel.status==FieldStatus.GROWING and gecen_gun>=parsel.growth_days():
+            if parsel.status==FieldStatus.GROWING and gecen_gun>=parsel.growth_days():
                 parsel.mark_harvest_ready()
+            if parsel.status!=eski_durum:
                 guncellenenler.append(parsel.field_id)
         return guncellenenler
 
@@ -130,7 +134,7 @@ class FieldService:
     def ensure_harvestable(self,field_id):
         parsel=self._repository.get_by_id(field_id)
         if not parsel.is_harvestable():
-            raise InvalidStatusTransitionError(parsel.status,FieldStatus.EMPTY)
+            raise InvalidStatusTransitionError(parsel.status,FieldStatus.HARVEST_READY)
         return parsel
 
     # Ürüne göre parselleri listeler (büyük/küçük harf farkı gözetmez)
@@ -186,33 +190,78 @@ class FieldService:
 # Parsel raporlama servisi (repository'yi dışarıdan alır; veriyi değiştirmez)
 class FieldReportService:
     # Repository'yi saklar
-    def __init__(self,repository): pass
+    def __init__(self,repository):
+        if repository is None:
+            raise ValueError("Repository boş olamaz.")
+        self._repository=repository
+        self._service=FieldService(repository)
 
     # Duruma göre parsel sayısı: {"Boş": 2, ...} (FieldStatus.label kullanır)
-    def status_summary(self): pass
+    def status_summary(self):
+        gruplar=self._repository.group_by(self._repository.get_all(),lambda f:f.status.label())
+        return {etiket:len(liste) for etiket, liste in gruplar.items()}
 
     # Türe (TYPE_KEY) göre parsel sayısı sözlüğü döndürür
-    def type_summary(self): pass
+    def type_summary(self):
+        gruplar=self._repository.group_by(self._repository.get_all(),lambda f:f.TYPE_KEY)
+        return {tur:len(liste) for tur, liste in gruplar.items()}
 
     # Toprak türüne göre parsel sayısı sözlüğü döndürür
-    def soil_summary(self): pass
+    def soil_summary(self):
+        gruplar=self._repository.group_by(self._repository.get_all(),lambda f:f.soil_type.label())
+        return {toprak:len(liste) for toprak, liste in gruplar.items()}
 
     # {field_id: haftalık su litre} sözlüğü döndürür
-    def weekly_water_report(self): pass
+    def weekly_water_report(self):
+        return {f.field_id: f.weekly_water_need_liters() for f in self._repository.get_all()}
 
     # Her parsel için format_row ile satır listesi döndürür
-    def field_lines(self): pass
+    def field_lines(self):
+        return [self.format_row(f) for f in self._repository.get_all()]
 
     # Başlık + satırlar + toplam alan + toplam verim içeren çok satırlı rapor metni döndürür
-    def generate_report(self): pass
+    def generate_report(self):
+        satirlar=["|".join(self.build_header())]
+        for satir in self.field_lines():
+            satirlar.append("|".join(str(deger) for deger in satir))
+        toplam_alan=sum(f.area_decare for f in self._repository.get_all())
+        toplam_verim=self._service.total_estimated_yield()
+        satirlar.append(f"Toplam Alan:{self._service.format_area(toplam_alan)}")
+        satirlar.append(f"Toplam Tahmini Verim:{toplam_verim:.1f} kg")
+        return "\n".join(satirlar)
 
     # Parselleri csv.writer ile dosyaya yazar (build_header + format_row); OSError'ı yukarı bırakır
-    def export_csv(self,path): pass
+    def export_csv(self,path):
+        with open(path,"w",newline="",encoding="utf-8") as dosya:
+            yazici=csv.writer(dosya)
+            yazici.writerow(self.build_header())
+            for parsel in self._repository.get_all():
+                yazici.writerow(self.format_row(parsel))
 
     # Parseli CSV satırına (liste) çevirir
     @staticmethod
-    def format_row(field): pass
+    def format_row(field):
+        return [
+            field.field_id,
+            field.name,
+            field.TYPE_KEY,
+            field.area_decare,
+            field.soil_type.value,
+            field.crop_name or "",
+            field.status.value,
+            field.estimated_yield_kg(),
+            field.weekly_water_need_liters(),]
 
     # CSV başlık listesini döndürür
     @staticmethod
-    def build_header(): pass
+    def build_header():
+        return [
+            "field_id",
+            "name",
+            "type",
+            "area_decare",
+            "soil_type",
+            "crop_name",
+            "status",
+            "estimated_yield_kg",
+            "weekly_water_need_liters",]
