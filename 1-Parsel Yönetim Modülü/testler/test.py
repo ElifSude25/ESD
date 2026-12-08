@@ -7,7 +7,6 @@ from modüller.modül1 import (FieldBase, FieldStatus, SoilType, GrainField, Veg
                              InvalidStatusTransitionError, FieldNotFoundError, DuplicateFieldError,
                              FieldOccupiedError, FieldEmptyError)
 
-
 # Parsel oluşturma testleri
 class TestFieldCreation(unittest.TestCase):
     # Üç türden birer geçerli parsel kurar
