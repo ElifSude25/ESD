@@ -80,6 +80,33 @@ class IrrigationPlanBase(ABC):
         if liters < 0 :
             raise ValueError("Litre degeri negatif olamaz")
         return liters / 1000
-    
 
+    def sayac_tuketimini_hesapla(self,dakika,debi_litre_dakika):
+        if not isinstance(dakika,int) or  isinstance(dakika,bool) or not dakika > 0 :
+            raise ValueError("Pozitif ve tamsayi olmali")
+        
+        if not isinstance(debi_litre_dakika,int) or isinstance(debi_litre_dakika,bool) or not debi_litre_dakika > 0 :
+                    raise ValueError("Pozitif ve tamsayi olmali")
 
+        toplam_litre = dakika * debi_litre_dakika
+        return f"{toplam_litre} Litre , {self.litreden_metrekupe(toplam_litre)} metreküp/ton"
+
+    def buharlasma_onerisi_hesapla(self,sicaklik_c,nem_yuzde):
+        if not isinstance(sicaklik_c,int) or  isinstance(sicaklik_c,bool)  :
+            raise ValueError("Sicaklik degeri tamsayi olmali") 
+
+        if not -20 <= sicaklik_c <= 60:
+            raise ValueError("Sicaklik degeri -20 ile 60 arasinda olmalidir")
+
+        if not isinstance(nem_yuzde,int) or  isinstance(nem_yuzde,bool) or not 0<= nem_yuzde <= 100 :
+            raise ValueError("Nem yuzdesi verilen aralikta  ve tamsayi olmali")
+
+        if sicaklik_c >= 30 and nem_yuzde <= 40:
+            oran = 0.20
+        elif sicaklik_c >= 25 or nem_yuzde < 50:
+            oran = 0.15
+        else:
+            oran = 0.0
+
+        ek_su = self.water_liters * oran
+        return f"Buharlasma artisi: %{int(oran * 100)} | Onerilen ek su: {ek_su} Litre"
