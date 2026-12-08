@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 #Hasat turlerinin ortak ozellikleri
 class HarvestBase(ABC):
     valid_statuses = ("recorded", "spoiled", "sold", "stored")
-    valid_qualities = ("low", "medium", "high")
+    valid_qualities = ("dusuk", "orta", "yuksek")
     allowed_transitions = {"recorded": {"stored", " spoiled"}, "stored": {"spoiled", "sold"}, "spoiled": set(), "sold": set()}
 
     def __init__(self, harvest_id, field_id, crop_name, amount_kg, quality, status="recorded"):

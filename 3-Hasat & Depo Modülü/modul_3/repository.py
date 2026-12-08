@@ -1,50 +1,62 @@
 #Hasat kayıtlarını bellekte saklayan ve fitreleyen depo sınıfı.
 class HarvestRepository:
     def __init__(self):
-        self.kayitlar= []
+        self.records= []
 
 #Yeni bir hasat kaydını listeye ekler.
-    def ekle(self, kayit):
-        self.kayitlar.append(kayit)
+    def add(self, record):
+        if self.find_by_id(record.harvest_id) is not None:
+            raise ValueError(f"Kayitta zaten var.")
+        self.records.append(record)
 
 #tüm hasat kayıtlarını listeler
-    def listele(self):
-        return list(self.kayitlar)
+    def list_all(self):
+        return list(self.records)
 
 #İstenen durumdaki hasat kayıtlarını döndürür.
-    def durum_liste(self, status):
+    def list_by_status(self, status):
         sonuc = []
-        for kayit in self.kayitlar:
-            if kayit.status == status:
-                sonuc.append(kayit)
+        for record in self.records:
+            if record.status == status:
+                sonuc.append(record)
         return sonuc
 
-#Belirtilen tarlaya ait hasat kayıtlarını dödürür.
-    def field_id_liste(self, field_id):
+#Belirtilen tarlaya ait hasat kayıtlarını döndürür field_id kullanarak.
+    def field_id_list(self, field_id):
         sonuc = []
-        for kayit in self.kayitlar:
+        for kayit in self.records:
             if kayit.field_id == field_id:
                 sonuc.append(kayit)
         return sonuc
 
 #harvest_id ile kaydı siler.
-    def delete(self, harvest_id):
-        for kayit in self.kayitlar:
+    def remove(self, harvest_id):
+        for kayit in self.records:
             if kayit.harvest_id == harvest_id:
-                self.kayitlar.remove(kayit)
+                self.records.remove(kayit)
                 return True
         return False
 
-    def find_id(self, harvest_id):
-        for kayit in self.kayitlar:
+#harvest_id ile kayit bulur
+    def find_harvest_id(self, harvest_id):
+        for kayit in self.records:
             if kayit.harvest_id == harvest_id:
                 return kayit
         return None
 
-    def urun_liste(self, crop_name):
+#Urun adina gore kayit bulur
+    def find_crop(self, crop_name):
         hedef = str(crop_name).strip().lower()
         sonuc = []
-        for kayit in self.kayitlar:
+        for kayit in self.records:
             if str(kayit.crop_name).strip().lower() == hedef:
                 sonuc.append(kayit)
         return sonuc
+
+#Kayit listesiyle yeni bir repository kurar
+    @classmethod
+    def from_records(cls, records):
+        repository = cls()
+        for record in records:
+            repository.add(record)
+        return repository

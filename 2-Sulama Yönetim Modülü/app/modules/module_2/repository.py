@@ -4,13 +4,16 @@ class IrrigationPlanRepository:
     #Sulama planlarini saklayan ve filtreleyen depo sinifi.
 
     def __init__(self):
-        pass
-
+        self.planlar = []
+        
     def plan_ekle(self,plan):
-        pass
+        if not isinstance(plan,IrrigationPlanBase):
+            raise TypeError("Plan ,IrrigationPlanBase turunde olmalidir.")
+        self.planlar.append(plan)
 
     def plan_sil(self,plan_id):
-        pass
+        if not plan_id or not str(plan_id).strip():
+            raise ValueError("Plan ID bos olamaz")
 
     def id_ile_bulma(self,plan_id):
         pass
