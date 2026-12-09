@@ -128,3 +128,127 @@ class IrrigationPlanRepository:
         
         plan.baslama_plani()
         return f"{plan_id} ID'li plan baslatildi."
+
+    def aktif_veya_planli_planlar(self):
+        sonuc = []
+        for plan in self.planlar :
+            if plan.status in ("planned", "running"):
+                sonuc.append(plan)
+
+        return sonuc
+
+    def toplam_tuketim(self):
+        toplam = 0
+        for plan in self.planlar :
+            toplam += plan.su_tuketimini_hesapla()
+
+        return round(toplam, 2)
+
+    def durum_ozeti_sayilari(self):
+        sayilar = {
+            "planned": 0,
+            "running": 0,
+            "completed": 0,
+            "skipped": 0,
+        }
+        for plan in self.planlar:
+            if plan.status in sayilar :
+                sayilar[plan.status] += 1
+
+        return sayilar
+
+    def en_yuksek_tuketimli_plan(self):
+        if not self.planlar:
+            return None
+
+        en_yuksek = self.planlar[0]
+        for plan in self.planlar[1:] :
+            if plan.su_tuketimini_hesapla() > en_yuksek.su_tuketimini_hesapla() :
+                en_yuksek = plan
+
+        return en_yuksek
+
+    def plani_duruma_gore_guncelle(self, plan_id, yeni_durum) :
+        plan = self.id_ile_bulma(plan_id)
+        if plan is None:
+            return f"{plan_id} bulunamadi."
+
+        if not plan.durum_gecis_gecerli_mi(yeni_durum) :
+            return f"{plan.status} -> {yeni_durum} gecisi gecersiz."
+        plan.status = yeni_durum
+        return f"{plan_id} durumu '{yeni_durum}' olarak guncellendi."
+
+    def turu_ne_olan_planlar(self, sinif_turu):
+        if not isinstance(sinif_turu, type) or not issubclass(sinif_turu, IrrigationPlanBase):
+            raise TypeError("sinif_turu bir IrrigationPlanBase sinifi olmalidir.")
+
+        return [plan for plan in self.planlar if isinstance(plan, sinif_turu)]
+
+    def toplam_maliyet_tahmini(self, litre_birim_fiyati):
+        if isinstance(litre_birim_fiyati, bool) or not isinstance(litre_birim_fiyati, (int, float)) or litre_birim_fiyati < 0:
+            raise ValueError("litre_birim_fiyati negatif olmayan bir sayi olmalidir.")
+
+        toplam_litre = sum(plan.su_tuketimini_hesapla() for plan in self.planlar)
+        return round(toplam_litre * litre_birim_fiyati, 2)
+
+    def gecikmis_planlar(self, referans_tarih):
+        return [plan for plan in self.planlar if plan.gecikmeli_mi(referans_tarih)]
+    
+    def duruma_gore_planlar(self, durum):
+        if not isinstance(durum, str) or not durum.strip():
+            raise ValueError("durum bos olmayan metin olmali.")
+        hedef = durum.strip()
+        return [plan for plan in self.planlar if plan.status == hedef]
+
+    def ortalama_tuketim_litre(self):
+        if not self.planlar:
+            return 0.0
+        toplam = sum(plan.su_tuketimini_hesapla() for plan in self.planlar)
+        return round(toplam / len(self.planlar), 2)
+
+    def ozet_raporu_listesi(self):
+        return [plan.ozet_satiri() for plan in self.planlar]
+
+    def plani_kaldir(self, plan_id):
+        if not isinstance(plan_id, str) or not plan_id.strip():
+            raise ValueError("plan_id bos olmayan metin olmali.")
+        hedef_id = plan_id.strip()
+        for indeks, plan in enumerate(self.planlar):
+            if plan.plan_id == hedef_id:
+                del self.planlar[indeks]
+                return True
+        return False
+
+    def tarihteki_planlar(self, hedef_tarih):
+        from datetime import date
+        if not isinstance(hedef_tarih, date):
+            raise ValueError("hedef_tarih bir date nesnesi olmali.")
+        return [plan for plan in self.planlar if plan.schedule_date == hedef_tarih]
+
+    def duruma_gore_toplam_litre(self, durum):
+        planlar = self.duruma_gore_planlar(durum)
+        return sum(plan.su_tuketimini_hesapla() for plan in planlar)
+    
+    def genel_istatistik_ozeti(self, referans_tarih):
+        toplam_plan = len(self.planlar)
+        toplam_su = sum(p.su_tuketimini_hesapla() for p in self.planlar)
+        gecikmis_sayisi = len(self.gecikmis_planlar(referans_tarih))
+        en_yuksek = self.en_yuksek_tuketimli_plan()
+        return {
+            "toplam_plan": toplam_plan,
+            "toplam_litre": round(toplam_su, 2),
+            "ortalama_litre": self.ortalama_tuketim_litre(),
+            "gecikmis_plan_sayisi": gecikmis_sayisi,
+            "en_yuksek_plan_id": en_yuksek.plan_id if en_yuksek else None,
+        }
+        
+
+
+    
+
+
+        
+
+
+    
+
