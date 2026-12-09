@@ -87,3 +87,44 @@ class IrrigationPlanRepository:
 
         tasarruf_m3 = tasarruf_edilen_litre / 1000 
         return f"Atlanan plan sayisi: {atlanan_plan_sayisi} | Tasarruf edilen su: {tasarruf_edilen_litre} Litre ({tasarruf_m3} m3/ton)"
+
+    def duruma_gore_filtrele(self,durum):
+        gecerli_durumlar = ["planned", "running", "completed", "skipped"]
+        if durum not in gecerli_durumlar :
+            raise ValueError("Gecerli durum değil")
+
+        sonuclar = []
+        for plan in self.planlar :
+            if getattr(plan, "status", None) == durum :
+                sonuclar.append(plan)
+
+        return sonuclar
+
+    def parsele_gore_toplam_tuketim(self, field_id):
+        if not field_id or not str(field_id).strip() :
+            raise ValueError("Parsel ID bos olamaz")
+
+        toplam = 0
+        for plan in self.planlar:
+            if getattr(plan, "field_id", None) == field_id :
+                toplam += plan.su_tuketimini_hesapla()
+
+        return toplam 
+
+    def kalan_depo_kapasitesi_litre(self):
+        mevcut_su_litre = self.depo_kapasite_litre * (self.depo_doluluk_yuzde / 100)
+        return int(mevcut_su_litre)
+    
+    def plan_baslatmayi_kontrol_et(self, plan_id):
+        if not plan_id or not str(plan_id).strip() :
+            raise ValueError("Plan ID bos olamaz")
+
+        if not self.pompa_calisabilir_mi() :
+            return "Pompa calistirilamaz: depo doluluk seviyesi %15'in altinda."
+        
+        plan = self.id_ile_bulma(plan_id)
+        if plan is None :
+            return f"{plan_id} ID'li plan bulunamadi."
+        
+        plan.baslama_plani()
+        return f"{plan_id} ID'li plan baslatildi."
