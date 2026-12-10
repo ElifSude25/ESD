@@ -1,5 +1,5 @@
 from subclasses import FruitHarvest, VegetableHarvest, GrainHarvest
-from exceptions import DataError
+from exceptions import DataError, NonexistentHarvestError
 
 #Hasat kayıtları servis sınıfı
 class HarvestService:
@@ -56,8 +56,10 @@ class HarvestService:
         return liste
 
 #Parsele göre verim raporu üretme
-    def yield_per_plot(self, field_id):
-        pass
+    def yield_per_plot(self, field_id, area_decare):
+        records = self.repository.field_id_list(field_id)
+        total = sum(r.amount_kg for r in records)
+        return {"field_id": field_id, "record_count": len(records), "total_kg": total, "kg_per_decare": self.yield_per_decare(total, area_decare)}
 
 #Satılmıs ürün işaretleme
     def sold(self, kayit):
@@ -77,3 +79,42 @@ class HarvestService:
             toplam += kayit.amount_kg
         return toplam
 
+    def get_record(self,harvest_id):
+        record = self.repository.find_harvest_id(harvest_id)
+        if record in None:
+            raise NonexistentHarvestError(f"Hasat bulunamadi:{harvest_id}")
+        return record
+
+    def has_enough_stock(self, harvest_id, amount_kg):
+        record = self.get_record(harvest_id)
+        return record.status == "stored" and amount_kg<=record.remaining_kg
+
+    def sell_stock(self, harvest_id,amount_kg):
+        self.get_record(harvest_id).witdraw(amount_kg)
+
+    def quality_report(self):
+        return [(r.harvest_id, r.evaluate_quality()) for r in self.repository.list_all()]
+
+    def reasses_quality(self, harvest_id):
+        record = self.get_record(harvest_id)
+        record.quality = record.evaluate_quality()
+        return record
+
+    def at_risk_records(self, threshold=0.5):
+        if not 0 <= threshold <= 1:
+            raise NonexistentHarvestError("Sinir degeri 0 vw 1 arasinda olmali")
+        result = []
+        for record in self.repository.list_by_status("stored"):
+            if record.spoilage_risk() >= threshold:
+                result.append(record)
+        return result
+
+    @staticmethod
+    def kg_to_ton(kg):
+        return kg/1000
+
+    @staticmethod
+    def yield_per_decare(total_kg, area_decare):
+        if area_decare <= 0:
+            raise DataError("Alan 0 dan buyuk olmali")
+        return total_kg/area_decare
