@@ -60,3 +60,11 @@ class HarvestRepository:
         for record in records:
             repository.add(record)
         return repository
+
+#Belirtilen tarlaya ait hasat kayitlarini dondurur.
+    def filter_by_field(self, field_id):
+        result = []
+        for record in self.records:
+            if record.field_id == field_id:
+                result.append(record)
+        return result

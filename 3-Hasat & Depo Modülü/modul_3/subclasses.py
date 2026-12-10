@@ -1,4 +1,5 @@
 from base import HarvestBase
+from exceptions import DataError
 #Tahil hasat kaydi
 class GrainHarvest(HarvestBase):
     safe_moisture = 14
@@ -17,7 +18,7 @@ class GrainHarvest(HarvestBase):
     @moisture_percent.setter
     def moisture_percent(self, yeni):
          if not isinstance(yeni, (int,float)) or not 0 <= yeni <=100:
-              raise ValueError("Nem orani 0 ve 100 arasinda bir sayi olmali")
+              raise DataError("Nem orani 0 ve 100 arasinda bir sayi olmali")
          self._moisture_percent = yeni
 
 #degerler degisebilir tam karar vermedim
@@ -37,6 +38,12 @@ class GrainHarvest(HarvestBase):
 #Neme bağlı bozulma riskini hesaplar.
     def spoilage_risk(self):
         return min(1 , self.moisture_percent / self.max_moisture_limit)
+
+#Ortak alanlara nem oranini ekler
+    def to_dict(self):
+         data = super().to_dict()
+         data["moisture_percent"] = self.moisture_percent
+         return data
 
 #Sebze hasat kaydı
 class VegetableHarvest(HarvestBase):
@@ -72,6 +79,12 @@ class VegetableHarvest(HarvestBase):
     def spoilage_risk(self):
          return min(1.0, 10/self.shelf_life)
 
+#Ortak alanlara raf omrunu ekler
+    def to_dict(self):
+         data = super().to_dict()
+         data["shelf_life"] = self.shelf_life
+         return data
+
 #Meyve hasat kaydi
 class FruitHarvest(HarvestBase):
     def __init__(self, harvest_id, field_id, crop_name, amount_kg, quality,caliber, status="recorded"):
@@ -92,7 +105,7 @@ class FruitHarvest(HarvestBase):
     def evaluate_quality(self):
             if self.caliber>=70:
                  return "yuksek"
-            elif self.caliber>= 50:
+            elif self.caliber>= 55:
                  return "orta"
             return "dusuk"
 
@@ -107,8 +120,14 @@ class FruitHarvest(HarvestBase):
 #Risk hesabı
     def spoilage_risk(self):
         risk = 0.2
-        if self.quality == "low":
+        if self.quality == "dusuk":
              risk += 0.4
-        if self.caliber < 50:
+        if self.caliber < 55:
              risk += 0.2
         return risk
+    
+#Ortak alanlara kalibre ekler
+    def to_dict(self):
+         data = super().to_dict()
+         data["caliber"] = self.caliber
+         return data

@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from exceptions import StockError, DataError, StatusTransitionError
 #Hasat turlerinin ortak ozellikleri
 class HarvestBase(ABC):
     valid_statuses = ("recorded", "spoiled", "sold", "stored")
@@ -33,10 +34,10 @@ class HarvestBase(ABC):
     @status.setter
     def status(self, yeni):
         if yeni not in self.valid_statuses:
-            raise ValueError(f"Gecersiz durum: {yeni}. Gecerli durumlar: {self.get_valid_statuses()}")
+            raise DataError(f"Gecersiz durum: {yeni}. Gecerli durumlar: {self.get_valid_statuses()}")
         old_value =getattr(self, "_status", None)
         if old_value is not None and yeni not in self.allowed_transitions[old_value]:
-            raise ValueError(f"Bu geçişe izin verilmez: {old_value},{yeni}")
+            raise StatusTransitionError(f"Bu geçişe izin verilmez: {old_value},{yeni}")
         self._status = yeni
 
 #Urun kalitesi
@@ -48,7 +49,7 @@ class HarvestBase(ABC):
     @quality.setter
     def quality(self, yeni):
         if yeni not in self.valid_qualities:
-            raise ValueError(f"Gecersiz kalite: {yeni}")
+            raise DataError(f"Gecersiz kalite: {yeni}")
         self._quality = yeni
 
 #Depoda kalan miktar
@@ -69,9 +70,9 @@ class HarvestBase(ABC):
     def withdraw(self, amount_kg):
         self.validate_positive(amount_kg, "amount_kg")
         if self.status != "stored":
-            raise ValueError("Sadece kayitli urunlerden cikis yapilabilir")
+            raise StatusTransitionError("Sadece kayitli urunlerden cikis yapilabilir")
         if amount_kg > self.remaining_kg:
-            raise InsufficientStockError(f"Depoda istenen kadar {amount_kg} urun yok. Kalan miktar: {self.remaining_kg}")
+            raise StockError(f"Depoda istenen kadar {amount_kg} urun yok. Kalan miktar: {self.remaining_kg}")
         self.sold_kg = round(self._sold_kg + amount_kg, 6)
         if self.remaining_kg == 0:
             self.status = "sold"
@@ -90,7 +91,7 @@ class HarvestBase(ABC):
     @staticmethod
     def validate_positive(value, name):
         if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
-            raise ValueError(f"{name} 0'dan buyuk olmali")
+            raise DataError(f"{name} 0'dan buyuk olmali")
         return value
 
 #Urun kalitesi degerlendirme
@@ -108,7 +109,6 @@ class HarvestBase(ABC):
     def spoilage_risk(self):
         pass
 
-
-#Simdilik burada stok yetersizligi hatasi
-class InsufficientStockError(ValueError):
-    pass
+#Ortak alanlari sozluge ceevirir
+    def to_dict(self):
+         return {"harvest_id": self.harvest_id, "field_id": self.field_id, "crop_name": self.crop_name,"amount_kg": self.amount_kg, "quality": self.quality, "status": self.status}

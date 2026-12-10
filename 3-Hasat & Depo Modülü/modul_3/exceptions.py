@@ -1,19 +1,29 @@
+#Ana hata sinifi
 class HarvestError(Exception):
     def __init__(self, mesaj):
         self.mesaj = mesaj
         super().__init__(mesaj)
 
-class DataError(HarvestError):
+#gecersiz deger hatasi
+class DataError(HarvestError, ValueError):
     pass
 
-class StatusTransitionError(HarvestError):
+#Gecersiz durum gecisi
+class StatusTransitionError(HarvestError, ValueError):
     pass
 
-class StockError(HarvestError):
+#Depo miktariyla iligili hatalar
+class StockError(HarvestError, ValueError):
     pass
 
-class DuplicateError(HarvestError):
+#Aybi hasat kaydinin tekrar kaydedilmeye calisilmasinin hatasi
+class DuplicateError(HarvestError, ValueError):
     pass
 
-class NonexistentHarvestError(HarvestError):
+#Kayitli olmayan hasat
+class NonexistentHarvestError(HarvestError, LookupError):
+    pass
+
+#Parsel hasada hazir degil
+class FieldNotReadyError(HarvestError):
     pass

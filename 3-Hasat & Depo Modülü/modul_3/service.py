@@ -1,27 +1,25 @@
 from subclasses import FruitHarvest, VegetableHarvest, GrainHarvest
-from exceptions import DataError, NonexistentHarvestError
+from exceptions import DataError, NonexistentHarvestError, FieldNotReadyError
 
 #Hasat kayıtları servis sınıfı
 class HarvestService:
-
+    harvest_types={"grain": GrainHarvest, "vegetable": VegetableHarvest, "fruit": FruitHarvest}
     def __init__(self, repository, field_gateway=None):
         self.repository = repository
         self.field_gateway = field_gateway
 
 #Verilen türe göre yeni hasat oluşturur.
-    def create_harvest_record(self, tur, harvest_id, field_id, crop, amount_kg, quality,ozel_deger, status="recorded"):
-        if tur == "grain":
-            hasat = GrainHarvest(harvest_id, field_id, crop, amount_kg, quality, ozel_deger, status)
-        elif tur == "vegetable":
-            hasat = VegetableHarvest(harvest_id, field_id, crop, amount_kg, quality, ozel_deger, status)
-        elif tur == "fruit":
-            hasat = FruitHarvest(harvest_id, field_id, crop, amount_kg, quality, ozel_deger, status)
-        else:
-            raise DataError(f"Bilinmeyen hasat turu:{tur}")
-        self.repository.add(hasat)
+    def create_harvest_record(self, kind, harvest_id, field_id, crop, amount_kg, quality,ozel_deger, status="recorded"):
+        harvest_class = self.HARVEST_TYPES.get(kind)
+        if harvest_class is None:
+            raise DataError(f"Unknown harvest type: {kind}")
+        record = harvest_class(harvest_id, field_id, crop, amount_kg, quality, ozel_deger, status)
+        if self.field_gateway is not None and not self.field_gateway.is_harvest_ready(field_id):
+            raise FieldNotReadyError(f"Field is not ready for harvest: {field_id}")
+        self.repository.add(record)
         if self.field_gateway is not None:
             self.field_gateway.release_field(field_id)
-        return hasat
+        return record
 
 #Hasat kaydını depoya alır.
     def store(self, kayit):
