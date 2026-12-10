@@ -1,3 +1,4 @@
+# Modulu bagimsiz olarak test etmek ve ornek ciktilari gormek icin senaryo dosyasi
 from datetime import date
 from app.modules.module_2.implementations import (
     DripIrrigation,
@@ -8,7 +9,7 @@ from app.modules.module_2.implementations import (
 from app.modules.module_2.repository import IrrigationPlanRepository
 
 def modulu_calistir():
-    #sulama modluunu tek basina calistiran ornek senaryo.
+    #sulama modulunu tek basina calistiran ornek senaryo.
     depo = IrrigationPlanRepository()
 
     plan1 = DripIrrigation("P-101", "TARLA-1", 1200, date(2026, 6, 10), 40)

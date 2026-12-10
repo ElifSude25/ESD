@@ -1,18 +1,17 @@
 from app.modules.module_2.base import IrrigationPlanBase
-
+# Sulama planlarini listede tutan, filtreleyen, depo seviyesini izleyen ve rapor ureten sinif
 class IrrigationPlanRepository:
-    #Sulama planlarini saklayan ve filtreleyen depo sinifi.
-
+    # Plan listesini ve varsayilan depo kapasite/doluluk degerlerini baslatir
     def __init__(self,depo_doluluk_yuzde=100, depo_kapasite_litre=10000):
         self.planlar = []
         self.depo_doluluk_yuzde = depo_doluluk_yuzde
         self.depo_kapasite_litre = depo_kapasite_litre
-        
+    # Yalnizca IrrigationPlanBase turevi nesnelerin depoya eklenmesine izin verir    
     def plan_ekle(self,plan):
         if not isinstance(plan,IrrigationPlanBase):
             raise TypeError("Plan ,IrrigationPlanBase turunde olmalidir.")
         self.planlar.append(plan)
-
+# Verilen plan_id ile eslesen plani listeden kaldirir; silme basariliysa True dondurur
     def plan_sil(self,plan_id):
         if not plan_id or not str(plan_id).strip():
             raise ValueError("Plan ID bos olamaz")
@@ -22,7 +21,7 @@ class IrrigationPlanRepository:
                 return True
 
         return False
-
+    # plan_id (veya alternatif id alanlari) uzerinden ilgili plan nesnesini bulur
     def id_ile_bulma(self,plan_id):
         if not plan_id or not str(plan_id).strip():
             raise ValueError("Plan ID bos olamaz")
@@ -32,7 +31,7 @@ class IrrigationPlanRepository:
                 return plan
 
         return None
-    
+    # Belirtilen parsel kimligine ait tum planlari liste olarak dondurur
     def parsele_gore_filtreleme(self, field_id):
         if not field_id or not str(field_id).strip():
             raise ValueError("Parsel ID bos olamaz")
@@ -47,7 +46,7 @@ class IrrigationPlanRepository:
 
         return sonuclar
 
-
+    # Baslangic ve bitis tarihleri arasindaki (sinirlar dahil) planlari filtreler
     def tarihe_gore_filtrele(self, baslangic_tarihi, bitis_tarihi):
         if not baslangic_tarihi or not bitis_tarihi:
             raise ValueError("Baslangic ve bitis tarihi bos olamaz")
@@ -87,7 +86,7 @@ class IrrigationPlanRepository:
 
         tasarruf_m3 = tasarruf_edilen_litre / 1000 
         return f"Atlanan plan sayisi: {atlanan_plan_sayisi} | Tasarruf edilen su: {tasarruf_edilen_litre} Litre ({tasarruf_m3} m3/ton)"
-
+    # Verilen durum ('planned', 'running', 'completed', 'skipped') bilgisine gore planlari suzer
     def duruma_gore_filtrele(self,durum):
         gecerli_durumlar = ["planned", "running", "completed", "skipped"]
         if durum not in gecerli_durumlar :
@@ -128,7 +127,7 @@ class IrrigationPlanRepository:
         
         plan.baslama_plani()
         return f"{plan_id} ID'li plan baslatildi."
-
+    # Henuz bitmemis veya atlanmamis ('planned' ve 'running') aktif planlari getirir
     def aktif_veya_planli_planlar(self):
         sonuc = []
         for plan in self.planlar :
