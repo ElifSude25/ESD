@@ -13,7 +13,7 @@ class FieldRepository:
     # FieldBase değilse InvalidFieldDataError; ID varsa DuplicateFieldError; ekler
     def add(self,field):
         if not isinstance(field,FieldBase):
-            raise InvalidFieldDataError("field","Var olan parsel tekrar eklenemez.")
+            raise InvalidFieldDataError("field","FieldBase türünde bir parsel olmalı.")
         if field.field_id in self._fields:
             raise DuplicateFieldError(field.field_id)
         self._fields[field.field_id]=field

@@ -6,6 +6,8 @@ from modüller.modül1.demo import PARSEL_VERILERI
 def parsel_olustur_ve_ek():
     repo=FieldRepository()
     servis,hatalar=FieldService.from_data(repo,PARSEL_VERILERI)
+    for veri,mesaj in hatalar:
+        print("Eklenemedi:",veri.get("field_id"),"-",mesaj)
     servis.plant_crop("P-002","barbunya")
     servis.plant_crop("P-003","böğürtlen")
     rapor=FieldReportService(repo)

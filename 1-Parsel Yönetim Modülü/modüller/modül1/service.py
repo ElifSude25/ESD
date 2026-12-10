@@ -83,15 +83,17 @@ class FieldService:
         parsel.status=new_status
         return parsel
 
-    # Bir sonraki aşamaya ilerletir: planted->growing->harvest_ready; boş veya hazır parselde InvalidStatusTransitionError
+    # Bir sonraki aşamaya ilerletir: planted->growing->harvest_ready; boşsa FieldEmptyError, hazırsa InvalidStatusTransitionError
     def advance_status(self,field_id):
         parsel=self._repository.get_by_id(field_id)
         if parsel.status==FieldStatus.PLANTED:
             parsel.start_growing()
         elif parsel.status==FieldStatus.GROWING:
             parsel.mark_harvest_ready()
+        elif parsel.is_empty():
+            raise FieldEmptyError(parsel.field_id)
         else:
-            raise InvalidStatusTransitionError(parsel.status,FieldStatus.EMPTY)
+            raise InvalidStatusTransitionError(parsel.status,"sonraki aşama")
         return parsel
 
     # Ekim gününe göre durumları otomatik günceller (SPROUT_DAYS / growth_days); değişen field_id listesini döndürür

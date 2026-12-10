@@ -24,7 +24,7 @@ def kurulum():
 
 # P-001, P-002, P-003'e ürün eker; geçersiz işlemleri try/except ile gösterir (dolu parsele ekim, atlayan durum geçişi)
 def ekim_ve_durum(servis):
-    servis.plant_crop("P-001","buğday")
+    servis.plant_crop("P-001","buğday",date.today()-timedelta(days=180))
     servis.plant_crop("P-002","barbunya")
     servis.plant_crop("P-003","böğürtlen")
     try:
@@ -36,10 +36,8 @@ def ekim_ve_durum(servis):
     except FieldError as hata:
         print(hata)
 
-# Ekim tarihlerini geriye çekip update_statuses_by_date ile ilerletir; hasada hazır olanı harvest_field ile boşaltır
+# update_statuses_by_date ile durumları ilerletir; hasada hazır olanı harvest_field ile boşaltır ve raporu yazdırır
 def hasat_ve_rapor(repo,servis,rapor):
-    parsel=repo.get_by_id("P-001")
-    parsel._planted_on=date.today()-timedelta(days=140)
     servis.update_statuses_by_date(date.today())
     hazir=servis.list_harvest_ready()
     if hazir:

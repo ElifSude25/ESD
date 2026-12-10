@@ -42,13 +42,13 @@ class TestFieldCreation(unittest.TestCase):
 
     # " Güney Tarla " adı kırpılıyor mu
     def test_name_is_stripped(self):
-        parsel=GrainField("G-02","Güney Tarla",40.0,SoilType.LOAM,"arpa")
+        parsel=GrainField("G-02"," Güney Tarla ",40.0,SoilType.LOAM,"arpa")
         self.assertEqual(parsel.name,"Güney Tarla")
 
     # soil_type metin ('loam') verilince SoilType.LOAM oluyor mu
     def test_soil_type_accepts_text(self):
-        parsel=GrainField("G-02","Güney Tarla",40.0,SoilType.LOAM,"arpa")
-        self.assertEqual(parsel.name,"Güney Tarla")
+        parsel=GrainField("G-03","Metin Toprak",40.0,"loam","arpa")
+        self.assertEqual(parsel.soil_type,SoilType.LOAM)
 
     # Bilinmeyen toprak türü InvalidFieldDataError mı
     def test_unknown_soil_type_rejected(self):
@@ -91,6 +91,7 @@ class TestFieldCreation(unittest.TestCase):
 
 # Geçersiz alan testleri
 class TestInvalidArea(unittest.TestCase):
+    #Verilen alanla test parseli üretir.
     def _parsel(self,alan=50.0):
         return GrainField("A-01","Alan Test",alan,SoilType.LOAM,"buğday")
     # Alan sıfır olunca InvalidFieldDataError
@@ -154,9 +155,8 @@ class TestStatusTransition(unittest.TestCase):
     # Dolu parsele plant FieldOccupiedError mı
     def test_plant_on_occupied_raises(self):
         self.parsel.plant("buğday")
-        self.assertEqual(self.parsel.status,FieldStatus.PLANTED)
-        self.assertEqual(self.parsel.crop_name,"buğday")
-        self.assertEqual(self.parsel.planted_on,date.today())
+        with self.assertRaises(FieldOccupiedError):
+            self.parsel.plant("arpa")
 
     # start_growing PLANTED -> GROWING yapıyor mu
     def test_start_growing(self):
