@@ -55,20 +55,51 @@ class IrrigationPlanBase(ABC):
 
     # Sozluk verisinden tip ve zorunlu anahtar kontrolu yaparak plan nesnesi uretir
     @classmethod
-    def sozlukten_gelen(cls,sozluk):
-        if not isinstance(sozluk,dict):
+    def sozlukten_gelen(cls, sozluk):
+        if not isinstance(sozluk, dict):
             raise TypeError("Sozluk parametresi dict olmali")
-        # status opsiyoneldir; verilmezse 'planned' varsayilir
-        anahtarlar = ("plan_id","field_id","water_liters","schedule_date")
+
+        anahtarlar = ("plan_id", "field_id", "water_liters", "schedule_date")
         for anahtar in anahtarlar:
             if anahtar not in sozluk:
                 raise KeyError(f"Eksik anahtar:{anahtar}")
+
+        durum = sozluk.get("status", "planned")
+
+        if "number_of_drippers" in sozluk:
+            return cls(
+                sozluk["plan_id"],
+                sozluk["field_id"],
+                sozluk["water_liters"],
+                sozluk["schedule_date"],
+                sozluk["number_of_drippers"],
+                durum,
+            )
+        if "yagmurlama_yaricapi" in sozluk:
+            return cls(
+                sozluk["plan_id"],
+                sozluk["field_id"],
+                sozluk["water_liters"],
+                sozluk["schedule_date"],
+                sozluk["yagmurlama_yaricapi"],
+                durum,
+            )
+        if "su_yuksekligi" in sozluk:
+            return cls(
+                sozluk["plan_id"],
+                sozluk["field_id"],
+                sozluk["water_liters"],
+                sozluk["schedule_date"],
+                sozluk["su_yuksekligi"],
+                durum,
+            )
+
         return cls(
             sozluk["plan_id"],
             sozluk["field_id"],
             sozluk["water_liters"],
             sozluk["schedule_date"],
-            sozluk.get("status","planned"),
+            durum,
         )
     # Hizli yedek veya acil plan icin bugunun tarihi ve 1000L varsayilaniyla nesne dondurur
     @classmethod

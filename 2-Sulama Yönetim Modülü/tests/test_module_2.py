@@ -31,6 +31,7 @@ class TestIrrigationModule(unittest.TestCase):
             "field_id": "F-3",
             "water_liters": 500,
             "schedule_date": date(2026, 6, 20),
+            "number_of_drippers":10,
         }
         nesne = DripIrrigation.sozlukten_gelen(sozluk)
         self.assertEqual(nesne.plan_id, "D-4")
