@@ -25,6 +25,7 @@ Harici bir `pip` kütüphanesi gerekmez; standart Python ile çalışır:
 
 ```bash
 python main.py
+```
 
 ## Proje Dizin Yapısı
 
@@ -42,5 +43,4 @@ akıllı-tarım-yönetim-sistemi/
 │   ├── modul_3/
 │   ├── test/
 │   └── main.py
-├── Modül 4/
 └── main.py
