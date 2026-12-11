@@ -23,6 +23,10 @@ Proje kök dizinindeki `main.py` dosyası, mevcut modül dosyalarını değişti
 
 Harici bir `pip` kütüphanesi gerekmez; standart Python ile çalışır:
 
+modül1 için: $env:PYTHONPATH="Modül 1"; python -m modüller.modül1.demo  ve  $env:PYTHONPATH=".;modüller"; python "tests\test_module_1.py"
+modül2 için: $env:PYTHONPATH="."; python app\modules\module_2\demo.py   ve  python -m unittest discover -s tests
+modül3için: py -m modul_3.demo  ve  $env:PYTHONPATH="."; py test\test_module3.py -v
+
 ```bash
 python main.py
 ```
