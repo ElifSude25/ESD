@@ -1,5 +1,5 @@
-from base import HarvestBase
-from exceptions import DataError
+from .base import HarvestBase
+from .exceptions import DataError
 #Tahil hasat kaydi
 class GrainHarvest(HarvestBase):
     safe_moisture = 14
@@ -21,7 +21,6 @@ class GrainHarvest(HarvestBase):
               raise DataError("Nem orani 0 ve 100 arasinda bir sayi olmali")
          self._moisture_percent = yeni
 
-#degerler degisebilir tam karar vermedim
 #Nem oraina gore kalite degerlendirmesi
     def evaluate_quality(self):
         if self.moisture_percent < self.safe_moisture:
@@ -31,7 +30,7 @@ class GrainHarvest(HarvestBase):
         return "dusuk"
 
 #Nem oranina gore kullanilabilir net miktar
-    def net_amount(self):
+    def calculate_net_amount(self):
         excess = max(0, self.moisture_percent - self.safe_moisture)
         return self.amount_kg * (100 - excess)/100
 
@@ -58,7 +57,7 @@ class VegetableHarvest(HarvestBase):
 #Raf omru pozitif olmali
     @shelf_life.setter
     def shelf_life(self, yeni):
-         self.shelf_life = self.validate_positive(yeni, "shelf_life")
+         self._shelf_life = self.validate_positive(yeni, "shelf_life")
 
 #Raf omrune gore kalte degerlendirmesi
     def evaluate_quality(self):
@@ -69,7 +68,7 @@ class VegetableHarvest(HarvestBase):
         return "dusuk"
 
 #Raf omrune gore net miktar hesabı
-    def net_amount(self):
+    def calculate_net_amount(self):
         kayip = 0.02
         if self.shelf_life <= 5:
              kayip = 0.10
@@ -100,7 +99,6 @@ class FruitHarvest(HarvestBase):
     def caliber(self, yeni):
          self._caliber = self.validate_positive(yeni, "caliber")#
 
-#degerler degisebilir belki
 #Kalibreye gore kalite degerlendirmesi 
     def evaluate_quality(self):
             if self.caliber>=70:
@@ -110,13 +108,12 @@ class FruitHarvest(HarvestBase):
             return "dusuk"
 
 #Kucuk kalibrede daha yuksek dusulmus net miktar
-    def net_amount(self):
+    def calculate_net_amount(self):
             kayip = 0.05
             if self.caliber < 55:
                  kayip = 0.15
             return self.amount_kg - (self.amount_kg * kayip)
 
-#genisletilebilir/degistirilebilir
 #Risk hesabı
     def spoilage_risk(self):
         risk = 0.2

@@ -1,4 +1,6 @@
 import unittest
+import os
+import tempfile
 from modul_3.base import HarvestBase
 from modul_3.subclasses import GrainHarvest, VegetableHarvest, FruitHarvest
 from modul_3.repository import HarvestRepository
@@ -22,19 +24,19 @@ class FakeFieldGateway:
 
 #Varsayilan degerlerle tahil kaydi
 def make_grain(**overrides):
-    data = {"harvest_id": 1, "field_id": 1, "crop_name": "Wheat", "amount_kg": 1000, "quality": "high", "moisture_percent": 12}
+    data = {"harvest_id": 1, "field_id": 1, "crop_name": "Wheat", "amount_kg": 1000, "quality": "yuksek", "moisture_percent": 12}
     data.update(overrides)
     return GrainHarvest(**data)
 
 #Varsayilan degerlerle sebze kaydi
 def make_vegetable(**overrides):
-    data = {"harvest_id": 2, "field_id": 2, "crop_name": "Tomato", "amount_kg": 1000, "quality": "medium", "shelf_life_days": 7}
+    data = {"harvest_id": 2, "field_id": 2, "crop_name": "Tomato", "amount_kg": 1000, "quality": "orta", "shelf_life": 7}
     data.update(overrides)
     return VegetableHarvest(**data)
 
 #Varsayilan degerlerla meyve kaydi
 def make_fruit(**overrides):
-    data = {"harvest_id": 3, "field_id": 3, "crop_name": "Apple", "amount_kg": 1000, "quality": "medium", "caliber_mm": 70}
+    data = {"harvest_id": 3, "field_id": 3, "crop_name": "Apple", "amount_kg": 1000, "quality": "orta", "caliber": 70}
     data.update(overrides)
     return FruitHarvest(**data)
 
@@ -44,15 +46,15 @@ class TestCreation(unittest.TestCase):
     def test_grain_stores_fields(self):
         record = make_grain()
         self.assertEqual((record.harvest_id, record.field_id, record.crop_name), (1, 1, "Wheat"))
-        self.assertEqual((record.amount_kg, record.quality, record.moisture_percent), (1000, "high", 12))
+        self.assertEqual((record.amount_kg, record.quality, record.moisture_percent), (1000, "yuksek", 12))
 
 #Sebze raf omru testi
     def test_vegetable_stores_shelf_life(self):
-        self.assertEqual(make_vegetable(shelf_life_days=5).shelf_life_days, 5)
+        self.assertEqual(make_vegetable(shelf_life=5).shelf_life, 5)
 
 #Meyve kalibre testi
     def test_fruit_stores_caliber(self):
-        self.assertEqual(make_fruit(caliber_mm=65).caliber_mm, 65)
+        self.assertEqual(make_fruit(caliber=65).caliber, 65)
 
 #Yeni kayitlarda durum "kayitli" olarak baslamali
     def test_default_status_is_recorded(self):
@@ -69,7 +71,7 @@ class TestCreation(unittest.TestCase):
 #Soyut sinif dogrudan olusturulamaz
     def test_abstract_base_cannot_be_instantiated(self):
         with self.assertRaises(TypeError):
-            HarvestBase(1, 1, "Wheat", 100, "high")
+            HarvestBase(1, 1, "Wheat", 100, "yuksek")
 
 #Alt sinif ornekleri da base sinifa dahil
     def test_subclasses_are_harvest_base(self):
@@ -82,12 +84,12 @@ class TestValidation(unittest.TestCase):
     def test_invalid_amount_rejected(self):
         for value in [0, -5, -0.1, "10", None, True, []]:
             with self.subTest(value=value):
-                with self.assertRaises(exc.InvalidHarvestDataError):
+                with self.assertRaises(exc.DataError):
                     make_grain(amount_kg=value)
 
 #ondalikli miktar kabul ediliyor mu
     def test_float_amount_accepted(self):
-        self.assertEqual(make_grain(amount_kg=1.5).amount, 1.5)
+        self.assertEqual(make_grain(amount_kg=1.5).amount_kg, 1.5)
 
 #Gecersiz kalite
     def test_invalid_status(self):
@@ -118,7 +120,7 @@ class TestValidation(unittest.TestCase):
                     make_vegetable(shelf_life=value)
 
 #Gecersiz kalibre
-    def tes_invalid_caliber(self):
+    def test_invalid_caliber(self):
         for value in [0, -3, "70", None]:
             with self.subTest(value=value):
                 with self.assertRaises(exc.DataError):
@@ -244,7 +246,7 @@ class TestPolymorphism(unittest.TestCase):
         cases = [(make_grain(moisture_percent=12), 1000), (make_grain(moisture_percent=20), 940),(make_vegetable(shelf_life=3), 900), (make_vegetable(shelf_life=7), 980),(make_fruit(caliber=50), 850), (make_fruit(caliber=70), 950)]
         for record, expected in cases:
             with self.subTest(type=type(record).__name__, expected=expected):
-                self.assertAlmostEqual(record.total_amount(), expected)
+                self.assertAlmostEqual(record.calculate_net_amount(), expected)
 
 #Her tur bozulma riskini kendi mantigiyla hesaplar
     def test_spoilage_risk_per_type(self):
@@ -263,7 +265,7 @@ class TestPolymorphism(unittest.TestCase):
 #Ayni cagri farkli turlerde farkli sonuc verir
     def test_same_call_different_results(self):
         records = [make_grain(moisture_percent=20), make_vegetable(shelf_life=3), make_fruit(caliber=50)]
-        results = [record.total_amount() for record in records]
+        results = [record.calculate_net_amount() for record in records]
         self.assertEqual(results, [940, 900, 850])
 
 #Repository testleri
@@ -592,6 +594,112 @@ class TestExceptions(unittest.TestCase):
 #Kayit bulunamadi hatasi LookupError'dur
     def test_not_found_is_lookup_error(self):
         self.assertTrue(issubclass(exc.NonexistentHarvestError, LookupError))
+
+#Stok gecmisi, JSON ve depo ozeti testleri
+class TestExtendedFeatures(unittest.TestCase):
+#Kayit olusturma, depolama ve satis gecmise kaydedilir
+    def test_history_tracks_lifecycle(self):
+        record = make_grain(amount_kg=500)
+        record.update_status("stored")
+        record.withdraw(200)
+        actions = [entry["action"] for entry in record.get_history()]
+        self.assertEqual(actions, ["created", "status_changed", "withdrawn"])
+
+#Gecmis listesinin disaridan degistirilmesi ic veriyi bozmaz
+    def test_get_history_returns_copy(self):
+        record = make_grain()
+        history = record.get_history()
+        history.clear()
+        self.assertEqual(len(record.get_history()), 1)
+
+#JSON dosyasina kaydetme ve geri yukleme ayni kayitlari verir
+    def test_save_and_load_json(self):
+        repo = HarvestRepository.from_records([make_grain(), make_vegetable(), make_fruit(status="stored")])
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = os.path.join(tmpdir, "harvests.json")
+            repo.save_to_json(path)
+            loaded = HarvestRepository.load_from_json(path)
+            self.assertEqual(len(loaded.list_all()), 3)
+            self.assertIsInstance(loaded.find_harvest_id(1), GrainHarvest)
+            self.assertEqual(loaded.find_harvest_id(3).status, "stored")
+
+#Olmayan veya bozuk JSON dosyasi DataError firlatir
+    def test_load_invalid_json_raises_data_error(self):
+        with self.assertRaises(exc.DataError):
+            HarvestRepository.load_from_json("olmayan_dosya_12345.json")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = os.path.join(tmpdir, "broken.json")
+            with open(path, "w", encoding="utf-8") as file:
+                file.write("{bozuk json")
+            with self.assertRaises(exc.DataError):
+                HarvestRepository.load_from_json(path)
+
+#Depo ozeti raporu miktarlari dogru hesaplar
+    def test_warehouse_summary(self):
+        service = HarvestService(HarvestRepository())
+        grain = service.create_harvest_record("grain", 1, 1, "Wheat", 1000, "yuksek", 20)
+        fruit = service.create_harvest_record("fruit", 2, 2, "Apple", 500, "orta", 70)
+        service.store(grain)
+        service.store(fruit)
+        service.sell_stock(1, 500)
+        summary = service.warehouse_summary()
+        self.assertEqual(summary["stored_count"], 2)
+        self.assertEqual(summary["gross_kg"], 1000)
+        self.assertAlmostEqual(summary["net_kg"], 470 + 475)
+        self.assertEqual(summary["by_quality"], {"yuksek": 500, "orta": 500, "dusuk": 0})
+        self.assertEqual(summary["by_type"], {"GrainHarvest": 500, "FruitHarvest": 500})
+
+#Ek depo filtreleri ve toplu servis islemleri testleri
+class TestAdditionalOperations(unittest.TestCase):
+#Minimum kalan miktar filtresi, durum bazli toplu silme ve sayim testleri
+    def test_repository_min_remaining_and_bulk_remove(self):
+        grain = make_grain(amount_kg=1000, status="stored")
+        grain.withdraw(700)
+        veg = make_vegetable(amount_kg=800, status="stored")
+        fruit = make_fruit(amount_kg=200,status="spoiled")
+        repo = HarvestRepository.from_records([grain, veg, fruit])
+        self.assertEqual(repo.count(), 3)
+        self.assertEqual(repo.filter_by_min_remaining(500), [veg])
+        self.assertEqual(repo.remove_by_status("spoiled"), 1)
+        self.assertEqual(repo.count(), 2)
+
+#Toplam fire kaybi brut ve net farkini dogru hesaplar
+    def test_total_loss_amount(self):
+        service = HarvestService(HarvestRepository())
+        service.create_harvest_record("grain", 1, 1, "Wheat", 1000, "orta", 20)
+        service.create_harvest_record("vegetable", 2, 2, "Tomato", 1000, "dusuk", 3)
+        self.assertAlmostEqual(service.total_loss_amount(), 60 + 100)
+
+#En yuksek riskli urun secimi bos depoda None, dolu depoda en riskli kaydi verir
+    def test_highest_risk_record(self):
+        service = HarvestService(HarvestRepository())
+        self.assertIsNone(service.highest_risk_record())
+        service.create_harvest_record("grain", 1, 1, "Wheat", 500, "yuksek", 10)
+        high_risk = service.create_harvest_record("vegetable", 2, 2, "Tomato", 500, "orta", 4)
+        service.store_batch([1, 2])
+        self.assertIs(service.highest_risk_record(), high_risk)
+
+#Urun bazli ozet raporu uretim, kalan stok ve satis miktarlarini dogru toplar
+    def test_crop_summary(self):
+        service = HarvestService(HarvestRepository())
+        r1 = service.create_harvest_record("grain", 1, 1, "Wheat", 1000, "yuksek", 12)
+        service.create_harvest_record("grain", 2, 2, "wheat", 500, "orta", 15)
+        service.store(r1)
+        service.sell_stock(1, 300)
+        summary = service.crop_summary("WHEAT")
+        self.assertEqual((summary["record_count"], summary["total_kg"], summary["remaining_kg"], summary["sold_kg"]), (2, 1500, 700, 300))
+
+#Parsel transferi sadece recorded durumundayken ve gecerli ID ile yapilir
+    def test_transfer_field_record(self):
+        service = HarvestService(HarvestRepository())
+        record = service.create_harvest_record("fruit", 1, 1, "Apple", 400, "orta", 65)
+        service.transfer_field_record(1, 8)
+        self.assertEqual(record.field_id, 8)
+        with self.assertRaises(exc.DataError):
+            service.transfer_field_record(1, 0)
+        service.store(record)
+        with self.assertRaises(exc.StatusTransitionError):
+            service.transfer_field_record(1, 9)
 
 if __name__ == "__main__":
     unittest.main()
